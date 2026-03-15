@@ -7,3 +7,5 @@ python-dotenv
 ipykernel
 langchain-text-splitters
 customtkinter
+markdown 
+tkhtmlview
