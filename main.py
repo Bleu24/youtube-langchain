@@ -1,6 +1,8 @@
 import os
 import re
 import threading
+import markdown
+from tkhtmlview import HTMLLabel
 import customtkinter as ctk
 from dotenv import load_dotenv
 from langchain_community.document_loaders import YoutubeLoader
@@ -96,7 +98,7 @@ Answer:
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title("Nimbus — YouTube QA")
+        self.title("YouTube QA")
         self.geometry("960x700")
         self.minsize(800, 600)
         self.configure(fg_color=BG)
@@ -122,7 +124,7 @@ class App(ctk.CTk):
         logo_frame = ctk.CTkFrame(self.left, fg_color="transparent")
         logo_frame.pack(fill="x", padx=24, pady=(32, 28))
         ctk.CTkLabel(logo_frame, text="▶", font=("Segoe UI", 26), text_color=ACCENT).pack(side="left")
-        ctk.CTkLabel(logo_frame, text=" Nimbus", font=FONT_TITLE, text_color=TEXT).pack(side="left")
+        ctk.CTkLabel(logo_frame, text=" YouTube QA", font=FONT_TITLE, text_color=TEXT).pack(side="left")
 
         self._divider(self.left)
 
@@ -251,19 +253,39 @@ class App(ctk.CTk):
         outer = ctk.CTkFrame(self.chat, fg_color="transparent")
         outer.pack(fill="x", padx=20, pady=4)
 
-        bubble = ctk.CTkFrame(
-            outer,
-            fg_color=ACCENT if is_user else SURFACE2,
-            corner_radius=12
-        )
-        bubble.pack(anchor="e" if is_user else "w")
+        if is_user:
+            # user bubble — plain label, right aligned, purple
+            bubble = ctk.CTkFrame(outer, fg_color=ACCENT, corner_radius=12)
+            bubble.pack(anchor="e")
+            ctk.CTkLabel(
+                bubble, text=text,
+                font=FONT_BODY, text_color="white",
+                wraplength=520, justify="left"
+            ).pack(padx=14, pady=10)
+        else:
+            # assistant bubble — full width, markdown rendered as HTML
+            bubble = ctk.CTkFrame(outer, fg_color=SURFACE2, corner_radius=12)
+            bubble.pack(anchor="w", fill="x")
 
-        ctk.CTkLabel(
-            bubble, text=text,
-            font=FONT_BODY,
-            text_color="white" if is_user else TEXT,
-            wraplength=520, justify="left"
-        ).pack(padx=14, pady=10)
+            html_body = markdown.markdown(
+                text,
+                extensions=["extra", "nl2br"]
+            )
+            html = f"""
+                <div style="
+                    font-family: Segoe UI, sans-serif;
+                    font-size: 13px;
+                    color: {TEXT};
+                    background-color: {SURFACE2};
+                    padding: 6px 2px;
+                    line-height: 1.6;
+                ">
+                    {html_body}
+                </div>
+            """
+            html_label = HTMLLabel(bubble, html=html, background=SURFACE2)
+            html_label.pack(padx=12, pady=10, fill="x")
+            html_label.fit_height()
 
         self.chat._parent_canvas.yview_moveto(1.0)
 
